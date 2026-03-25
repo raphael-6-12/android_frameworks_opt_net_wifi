@@ -140,7 +140,8 @@ public class WifiEntry {
     @IntDef(value = {
             PRIVACY_DEVICE_MAC,
             PRIVACY_RANDOMIZED_MAC,
-            PRIVACY_UNKNOWN
+            PRIVACY_UNKNOWN,
+            PRIVACY_NON_PERSISTENT_MAC
     })
 
     public @interface Privacy {}
@@ -148,6 +149,7 @@ public class WifiEntry {
     public static final int PRIVACY_DEVICE_MAC = 0;
     public static final int PRIVACY_RANDOMIZED_MAC = 1;
     public static final int PRIVACY_UNKNOWN = 2;
+    public static final int PRIVACY_NON_PERSISTENT_MAC = 3;
 
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {

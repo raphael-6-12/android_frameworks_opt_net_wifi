@@ -285,7 +285,7 @@ public class StandardWifiEntry extends WifiEntry {
                 return wifiInfoMac;
             }
         }
-        if (mTargetWifiConfig == null || getPrivacy() != PRIVACY_RANDOMIZED_MAC) {
+        if (mTargetWifiConfig == null || getPrivacy() == PRIVACY_DEVICE_MAC) {
             final String[] factoryMacs = mWifiManager.getFactoryMacAddresses();
             if (factoryMacs.length > 0) {
                 return factoryMacs[0];
@@ -597,12 +597,18 @@ public class StandardWifiEntry extends WifiEntry {
     @Override
     @Privacy
     public synchronized int getPrivacy() {
-        if (mTargetWifiConfig != null
-                && mTargetWifiConfig.macRandomizationSetting
-                == WifiConfiguration.RANDOMIZATION_NONE) {
-            return PRIVACY_DEVICE_MAC;
-        } else {
-            return PRIVACY_RANDOMIZED_MAC;
+        if (mTargetWifiConfig == null) {
+            return PRIVACY_UNKNOWN;
+        }
+        switch (mTargetWifiConfig.macRandomizationSetting) {
+            case WifiConfiguration.RANDOMIZATION_NONE:
+                return PRIVACY_DEVICE_MAC;
+            case WifiConfiguration.RANDOMIZATION_NON_PERSISTENT:
+                return PRIVACY_NON_PERSISTENT_MAC;
+            case WifiConfiguration.RANDOMIZATION_PERSISTENT:
+            case WifiConfiguration.RANDOMIZATION_AUTO:
+            default:
+                return PRIVACY_RANDOMIZED_MAC;
         }
     }
 
@@ -614,8 +620,21 @@ public class StandardWifiEntry extends WifiEntry {
         // Refresh the current config so we don't overwrite any changes that we haven't gotten
         // the CONFIGURED_NETWORKS_CHANGED broadcast for yet.
         refreshTargetWifiConfig();
-        mTargetWifiConfig.macRandomizationSetting = privacy == PRIVACY_RANDOMIZED_MAC
-                ? WifiConfiguration.RANDOMIZATION_AUTO : WifiConfiguration.RANDOMIZATION_NONE;
+        switch (privacy) {
+            case PRIVACY_DEVICE_MAC:
+                mTargetWifiConfig.macRandomizationSetting =
+                        WifiConfiguration.RANDOMIZATION_NONE;
+                break;
+            case PRIVACY_NON_PERSISTENT_MAC:
+                mTargetWifiConfig.macRandomizationSetting =
+                        WifiConfiguration.RANDOMIZATION_NON_PERSISTENT;
+                break;
+            case PRIVACY_RANDOMIZED_MAC:
+            default:
+                mTargetWifiConfig.macRandomizationSetting =
+                        WifiConfiguration.RANDOMIZATION_PERSISTENT;
+                break;
+        }
         mWifiManager.save(mTargetWifiConfig, null /* listener */);
     }
 
