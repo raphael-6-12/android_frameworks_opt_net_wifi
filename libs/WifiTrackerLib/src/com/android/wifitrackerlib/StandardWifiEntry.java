@@ -922,6 +922,21 @@ public class StandardWifiEntry extends WifiEntry {
             if (wifiInfoSecurity != SECURITY_TYPE_UNKNOWN) {
                 mTargetSecurityTypes.add(mWifiInfo.getCurrentSecurityType());
             }
+            // A saved PSK config can connect over SAE (WPA3 auto-upgrade), and an open
+            // config over OWE. There is no config stored under the connected security type
+            // then, so target the security type of the config actually in use. Otherwise
+            // the connected entry looks unsaved and its settings can't be changed.
+            if (!mTargetSecurityTypes.isEmpty()
+                    && !mMatchingWifiConfigs.containsKey(wifiInfoSecurity)) {
+                for (Map.Entry<Integer, WifiConfiguration> entry
+                        : mMatchingWifiConfigs.entrySet()) {
+                    if (entry.getValue().networkId == mWifiInfo.getNetworkId()) {
+                        mTargetSecurityTypes.clear();
+                        mTargetSecurityTypes.add(entry.getKey());
+                        break;
+                    }
+                }
+            }
         }
 
         Set<Integer> configSecurityTypes = mMatchingWifiConfigs.keySet();
